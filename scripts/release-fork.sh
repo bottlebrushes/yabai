@@ -36,11 +36,7 @@ fi
 
 make install
 codesign -fs "$SIGN_IDENTITY" bin/yabai
-codesign --verify bin/yabai
-osascript -l JavaScript -e '
-    ObjC.import("AppKit");
-    const image = $.NSImage.alloc.initWithContentsOfFile("assets/icon/2x/icon-512px@2x.png");
-    $.NSWorkspace.sharedWorkspace.setIconForFileOptions(image, "bin/yabai", 0);' >/dev/null
+codesign --verify --strict bin/yabai
 
 version=$(bin/yabai --version | sed 's/^yabai-v//')
 n=$(gh release list -R "$FORK_REPO" --limit 100 --json tagName \
