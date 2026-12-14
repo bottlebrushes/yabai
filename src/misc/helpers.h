@@ -358,15 +358,44 @@ static inline CFArrayRef cfarray_of_cfnumbers(void *values, size_t size, int cou
     return result;
 }
 
+//
+// NOTE: strings that are not valid UTF-16 (e.g. a window title cut in the middle of an emoji, leaving
+// an unpaired surrogate) cannot be converted by CFStringGetCString. Replace each unpaired surrogate
+// with U+FFFD (same UTF-8 size bound) and convert again, so callers always receive a string.
+//
+static inline void cfstring_copy_into(CFStringRef string, char *result, CFIndex num_bytes)
+{
+    if (CFStringGetCString(string, result, num_bytes + 1, kCFStringEncodingUTF8)) return;
+
+    result[0] = '\0';
+
+    CFIndex length = CFStringGetLength(string);
+    UniChar *chars = malloc(length * sizeof(UniChar));
+    if (!chars) return;
+
+    CFStringGetCharacters(string, CFRangeMake(0, length), chars);
+    for (CFIndex i = 0; i < length; ++i) {
+        if (CFStringIsSurrogateHighCharacter(chars[i]) && i + 1 < length && CFStringIsSurrogateLowCharacter(chars[i + 1])) {
+            ++i;
+        } else if (CFStringIsSurrogateHighCharacter(chars[i]) || CFStringIsSurrogateLowCharacter(chars[i])) {
+            chars[i] = 0xFFFD;
+        }
+    }
+
+    CFStringRef repaired = CFStringCreateWithCharactersNoCopy(NULL, chars, length, kCFAllocatorNull);
+    if (repaired) {
+        if (!CFStringGetCString(repaired, result, num_bytes + 1, kCFStringEncodingUTF8)) result[0] = '\0';
+        CFRelease(repaired);
+    }
+
+    free(chars);
+}
+
 static inline char *ts_cfstring_copy(CFStringRef string)
 {
     CFIndex num_bytes = CFStringGetMaximumSizeForEncoding(CFStringGetLength(string), kCFStringEncodingUTF8);
     char *result = ts_alloc_unaligned(num_bytes + 1);
-
-    if (!CFStringGetCString(string, result, num_bytes + 1, kCFStringEncodingUTF8)) {
-        result = NULL;
-    }
-
+    cfstring_copy_into(string, result, num_bytes);
     return result;
 }
 
@@ -376,11 +405,7 @@ static inline char *cfstring_copy(CFStringRef string)
     char *result = malloc(num_bytes + 1);
     if (!result) return NULL;
 
-    if (!CFStringGetCString(string, result, num_bytes + 1, kCFStringEncodingUTF8)) {
-        free(result);
-        result = NULL;
-    }
-
+    cfstring_copy_into(string, result, num_bytes);
     return result;
 }
 
