@@ -552,8 +552,7 @@ static EVENT_HANDLER(APPLICATION_HIDDEN)
 
 static EVENT_HANDLER(WINDOW_CREATED)
 {
-    uint32_t window_id = ax_window_id(context);
-    if (!window_id) { CFRelease(context); return; }
+    uint32_t window_id = param1;
 
     struct window *existing_window = window_manager_find_window(&g_window_manager, window_id);
     if (existing_window) { CFRelease(context); return; }
