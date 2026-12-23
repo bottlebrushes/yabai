@@ -47,7 +47,9 @@ tarball="bin/yabai-$tag.tar.gz"
 rm -rf archive && mkdir archive
 cp -r bin doc examples archive/
 rm -f archive/bin/*.tar.gz
-tar -czf "$tarball" archive
+# Without COPYFILE_DISABLE, tar adds ._ files, which break the app's signature
+# when anything but macOS's own tar unpacks them.
+COPYFILE_DISABLE=1 tar -czf "$tarball" archive
 rm -rf archive
 sha=$(shasum -a 256 "$tarball" | cut -d ' ' -f 1)
 
