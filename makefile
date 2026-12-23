@@ -14,8 +14,9 @@ YABAI_SRC      = ./src/manifest.m $(OSAX_SRC)
 OSAX_PATH      = ./src/osax
 INFO_PLIST     = $(ASSET_PATH)/Info.plist
 BINS           = $(BUILD_PATH)/yabai
+APP            = $(BUILD_PATH)/yabai.app
 
-.PHONY: all asan tsan install man icon archive publish sign clean-build clean
+.PHONY: all asan tsan install app man icon archive publish sign clean-build clean
 
 all: clean-build $(BINS)
 
@@ -27,6 +28,17 @@ tsan: clean-build $(BINS)
 
 install: BUILD_FLAGS=-std=c11 -Wall -Wextra -DNDEBUG -O3 -fvisibility=hidden -mmacosx-version-min=11.0 -fno-objc-arc -arch x86_64 -arch arm64 -sectcreate __TEXT __info_plist $(INFO_PLIST)
 install: clean-build $(BINS)
+
+# The release binary wrapped in an app bundle. macOS files privacy approvals for
+# a bare binary under its path, but for an app under its bundle identifier.
+app: install
+	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
+	mv $(BUILD_PATH)/yabai $(APP)/Contents/MacOS/yabai
+	cp $(INFO_PLIST) $(APP)/Contents/Info.plist
+	plutil -insert CFBundleIconFile -string yabai $(APP)/Contents/Info.plist
+	plutil -insert LSUIElement -bool true $(APP)/Contents/Info.plist
+	sips -z 1024 1024 -s format icns $(ASSET_PATH)/icon/2x/icon-512px@2x.png --out $(APP)/Contents/Resources/yabai.icns >/dev/null
+	codesign -fs "$(SIGN_IDENTITY)" $(APP)
 
 $(OSAX_SRC): $(OSAX_PATH)/loader.m $(OSAX_PATH)/payload.m
 	xcrun clang $(OSAX_PATH)/payload.m -shared -fPIC -O3 -mmacosx-version-min=11.0 -arch x86_64 -arch arm64e -o $(OSAX_PATH)/payload $(FRAMEWORK_PATH) -framework SkyLight -framework Foundation -framework Carbon

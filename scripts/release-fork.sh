@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Release the bottlebrushes fork of yabai:
 #   1. merge the latest upstream master into master (stops on conflicts),
-#   2. build and sign with the local code-signing identity,
+#   2. build yabai.app and sign it with the local code-signing identity,
 #   3. publish v<upstream version>-bb.<n> on github.com/bottlebrushes/yabai,
 #   4. point the Homebrew formula in bottlebrushes/formulae at it.
 #
-# Signing every release with the same identity keeps macOS's Accessibility
-# approval valid across upgrades.
+# macOS files the Accessibility approval of an app under its bundle identifier
+# and signing identity, so it stays valid across upgrades. A bare binary's is
+# filed under its path, which changes with every Homebrew version.
 #
 # Usage: scripts/release-fork.sh [--no-sync]
 #   SIGN_IDENTITY overrides the identity (default "Daniel Local Code Signing").
@@ -34,11 +35,10 @@ if [[ -n "$last_tag" ]] && [[ "$(git rev-parse "$last_tag^{commit}" 2>/dev/null 
     exit 0
 fi
 
-make install
-codesign -fs "$SIGN_IDENTITY" bin/yabai
-codesign --verify --strict bin/yabai
+make app SIGN_IDENTITY="$SIGN_IDENTITY"
+codesign --verify --strict bin/yabai.app
 
-version=$(bin/yabai --version | sed 's/^yabai-v//')
+version=$(bin/yabai.app/Contents/MacOS/yabai --version | sed 's/^yabai-v//')
 n=$(gh release list -R "$FORK_REPO" --limit 100 --json tagName \
     --jq "[.[] | select(.tagName | startswith(\"v$version-bb.\"))] | length")
 tag="v$version-bb.$((n + 1))"

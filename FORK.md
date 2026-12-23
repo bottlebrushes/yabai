@@ -6,6 +6,7 @@ A fork of [asmvik/yabai](https://github.com/asmvik/yabai) that tracks upstream `
 - **Don't crash on window titles that aren't valid UTF-16.** A title cut in the middle of an emoji or other surrogate pair (Firefox does this for long tab titles) made the string conversion return NULL, and the next `yabai -m query --windows` crashed. yabai then restarted every few seconds and re-applied its rules each time. Unpaired surrogates are now replaced with U+FFFD.
 - **Don't freeze while a busy application creates windows.** yabai asked the application for the window id of every element it created, on the thread that also runs commands, waiting up to a second for each. Firefox often doesn't answer while it is being activated, so switching to it froze yabai for about 6 seconds and commands sent meanwhile were late or lost. The lookup now runs on a background queue.
 - `SIGN_IDENTITY` makefile variable, so releases can be signed with a different identity than `yabai-cert`.
+- `make app` wraps the binary in `yabai.app`, so macOS keeps its Accessibility approval across upgrades.
 
 ## Install
 
@@ -14,7 +15,7 @@ brew install bottlebrushes/formulae/yabai
 yabai --start-service
 ```
 
-Releases are signed with a local self-signed identity, so macOS asks for Accessibility once and keeps the approval across upgrades.
+Releases are an app bundle signed with a local self-signed identity, so macOS asks for Accessibility once and keeps the approval across upgrades. Up to `v7.1.25-bb.3` they were a bare binary, which macOS approves by path: every version needed approving again, and yabai quit at the next login until it was.
 
 ## Release
 
