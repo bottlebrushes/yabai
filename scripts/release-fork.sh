@@ -66,4 +66,6 @@ sed -i '' -E \
     "$formula"
 git -C "$(brew --repo "$TAP")" commit -q -m "yabai ${tag#v}" -- Formula/yabai.rb
 git -C "$(brew --repo "$TAP")" push -q
-echo "released $tag; run: brew upgrade $TAP/yabai && yabai --restart-service"
+# Stop and start rather than --restart-service: a loaded service only accepts the
+# signature it was loaded with, so macOS kills the new binary's first launch.
+echo "released $tag; run: brew upgrade $TAP/yabai && yabai --stop-service && yabai --start-service"
